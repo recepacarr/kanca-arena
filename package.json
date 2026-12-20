@@ -1,7 +1,7 @@
 {
   "name": "kanca-arena-server",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "main": "index.js",
   "scripts": { "start": "node index.js" },
-  "dependencies": { "@colyseus/ws-transport": "^0.15.0", "colyseus": "^0.15.0", "colyseus.js": "^0.15.28" }
+  "dependencies": { "@colyseus/ws-transport": "^0.15.0", "colyseus": "^0.15.0", "colyseus.js": "0.15.26" }
 }
