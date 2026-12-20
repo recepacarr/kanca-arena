@@ -267,7 +267,7 @@ body.touch .keys{display:none}
   <button class="tb" id="bKnife">BIÇAK</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://unpkg.com/colyseus.js@0.15.28/dist/colyseus.js"></script>
+<script src="/colyseus.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1075,8 +1075,10 @@ function dropFlagIfCarrying() {
 /* ================= Oyun akışı ================= */
 function startGame(name, room, mode, skin, wi) {
   me.name = name; me.wi = wi; me.skin = skin; ctf = false; me.team = -1;
+  if (typeof Colyseus === 'undefined') return Promise.reject(new Error('Bağlantı kütüphanesi yüklenemedi (/colyseus.js). Sayfayı Ctrl+F5 ile yenile.'));
   const client = new Colyseus.Client(SERVER_URL);
-  return client.joinOrCreate('arena', { room, name, skin: me.skin }).then(r => {
+  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('Sunucu 40 sn içinde cevap vermedi (uyuyor olabilir, tekrar dene)')), 40000));
+  return Promise.race([client.joinOrCreate('arena', { room, name, skin: me.skin }), timeout]).then(r => {
     net = r; me.id = r.sessionId; myRef = r;
     r.onMessage('snap', snap => {
       for (const id in snap) if (id !== me.id) updRemote(id, snap[id]);

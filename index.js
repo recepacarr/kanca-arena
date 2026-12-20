@@ -1,5 +1,6 @@
 // Kanca Nişancı Arena - Colyseus sunucusu (Faz 1: otoriter süre/bayrak/skor + doğrulanmış olay aktarımı)
 const http = require('http');
+const fs = require('fs'), path = require('path');
 const { Server, Room } = require('colyseus');
 const { WebSocketTransport } = require('@colyseus/ws-transport');
 
@@ -87,10 +88,16 @@ class Arena extends Room {
   }
 }
 
-const fs = require('fs'), path = require('path');
 const PAGE = path.join(__dirname, 'index.html');
+let CLIENT_LIB = null;   // bağlantı kütüphanesini sunucu kendisi verir (unpkg'ye bağımlı değil)
+try { const pk = require.resolve('colyseus.js/package.json'); CLIENT_LIB = fs.readFileSync(path.join(path.dirname(pk), 'dist', 'colyseus.js')); } catch (e) { console.log('colyseus.js istemci dosyası bulunamadı:', e.message); }
 const httpServer = http.createServer((req, res) => {   // oyunu da aynı adresten sun: tek link yeter
-  if (req.url === '/health') { res.writeHead(200); return res.end('ok'); }
+  const url = (req.url || '/').split('?')[0];
+  if (url === '/health') { res.writeHead(200); return res.end('ok'); }
+  if (url === '/colyseus.js') {
+    if (!CLIENT_LIB) { res.writeHead(500); return res.end('colyseus.js yok'); }
+    res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600' }); return res.end(CLIENT_LIB);
+  }
   fs.readFile(PAGE, (err, buf) => { if (err) { res.writeHead(404); return res.end('index.html yok'); } res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(buf); });
 });
 const gameServer = new Server({ transport: new WebSocketTransport({ server: httpServer }) });
